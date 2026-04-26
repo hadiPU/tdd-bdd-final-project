@@ -99,7 +99,28 @@ def create_products():
 ######################################################################
 
 #
-# PLACE YOUR CODE TO LIST ALL PRODUCTS HERE
+@app.route("/products", methods=["GET"])
+def list_products():
+    """Returns all of the Products"""
+    app.logger.info("Request to list Products...")
+
+    products = []
+    name = request.args.get("name")
+    category = request.args.get("category")
+    available = request.args.get("available")
+
+    if name:
+        products = Product.find_by_name(name)
+    elif category:
+        products = Product.find_by_category(category)
+    elif available:
+        available_value = available.lower() in ["true", "1", "yes"]
+        products = Product.find_by_availability(available_value)
+    else:
+        products = Product.all()
+
+    results = [product.serialize() for product in products]
+    return jsonify(results), status.HTTP_200_OK
 #
 
 ######################################################################
@@ -107,7 +128,16 @@ def create_products():
 ######################################################################
 
 #
-# PLACE YOUR CODE HERE TO READ A PRODUCT
+@app.route("/products/<int:product_id>", methods=["GET"])
+def get_products(product_id):
+    """Retrieve a single Product"""
+    app.logger.info("Request to Retrieve a product with id [%s]", product_id)
+
+    product = Product.find(product_id)
+    if not product:
+        abort(status.HTTP_404_NOT_FOUND, f"Product with id '{product_id}' was not found.")
+
+    return jsonify(product.serialize()), status.HTTP_200_OK
 #
 
 ######################################################################
@@ -115,7 +145,22 @@ def create_products():
 ######################################################################
 
 #
-# PLACE YOUR CODE TO UPDATE A PRODUCT HERE
+@app.route("/products/<int:product_id>", methods=["PUT"])
+def update_products(product_id):
+    """Update a Product"""
+    app.logger.info("Request to Update a product with id [%s]", product_id)
+    check_content_type("application/json")
+
+    product = Product.find(product_id)
+    if not product:
+        abort(status.HTTP_404_NOT_FOUND, f"Product with id '{product_id}' was not found.")
+
+    data = request.get_json()
+    product.deserialize(data)
+    product.id = product_id
+    product.update()
+
+    return jsonify(product.serialize()), status.HTTP_200_OK
 #
 
 ######################################################################
@@ -124,5 +169,14 @@ def create_products():
 
 
 #
-# PLACE YOUR CODE TO DELETE A PRODUCT HERE
+@app.route("/products/<int:product_id>", methods=["DELETE"])
+def delete_products(product_id):
+    """Delete a Product"""
+    app.logger.info("Request to Delete a product with id [%s]", product_id)
+
+    product = Product.find(product_id)
+    if product:
+        product.delete()
+
+    return "", status.HTTP_204_NO_CONTENT
 #

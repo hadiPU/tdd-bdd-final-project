@@ -102,5 +102,133 @@ class TestProductModel(unittest.TestCase):
         self.assertEqual(new_product.category, product.category)
 
     #
-    # ADD YOUR TEST CASES HERE
+    def test_read_a_product(self):
+        """It should Read a Product"""
+        product = ProductFactory()
+        product.id = None
+        product.create()
+
+        self.assertIsNotNone(product.id)
+
+        found_product = Product.find(product.id)
+        self.assertEqual(found_product.id, product.id)
+        self.assertEqual(found_product.name, product.name)
+        self.assertEqual(found_product.description, product.description)
+        self.assertEqual(Decimal(found_product.price), product.price)
+        self.assertEqual(found_product.available, product.available)
+        self.assertEqual(found_product.category, product.category)
     #
+
+    def test_update_a_product(self):
+        """It should Update a Product"""
+        product = ProductFactory()
+        product.id = None
+        product.create()
+
+        # Ubah data
+        product.name = "Updated Name"
+        product.description = "Updated Description"
+        product.price = Decimal("99.99")
+        product.available = False
+        product.category = Category.FOOD
+
+        product.update()
+
+        # Ambil ulang dari DB
+        updated_product = Product.find(product.id)
+
+        self.assertEqual(updated_product.name, "Updated Name")
+        self.assertEqual(updated_product.description, "Updated Description")
+        self.assertEqual(Decimal(updated_product.price), Decimal("99.99"))
+        self.assertEqual(updated_product.available, False)
+        self.assertEqual(updated_product.category, Category.FOOD)
+
+    def test_delete_a_product(self):
+        """It should Delete a Product"""
+        product = ProductFactory()
+        product.id = None
+        product.create()
+
+        self.assertIsNotNone(product.id)
+
+        # Hapus product
+        product.delete()
+
+        # Coba cari lagi
+        found_product = Product.find(product.id)
+
+        self.assertIsNone(found_product)
+
+    def test_list_all_products(self):
+        """It should List all Products"""
+        products = Product.all()
+        self.assertEqual(products, [])
+
+        for product in ProductFactory.create_batch(5):
+            product.id = None
+            product.create()
+
+        products = Product.all()
+        self.assertEqual(len(products), 5)
+
+    def test_find_by_name(self):
+        """It should Find Products by Name"""
+        product1 = ProductFactory(name="Laptop")
+        product2 = ProductFactory(name="Laptop")
+        product3 = ProductFactory(name="Phone")
+
+        product1.id = None
+        product2.id = None
+        product3.id = None
+
+        product1.create()
+        product2.create()
+        product3.create()
+
+        products = Product.find_by_name("Laptop")
+
+        self.assertEqual(len(products), 2)
+        for product in products:
+            self.assertEqual(product.name, "Laptop")
+
+    def test_find_by_category(self):
+        """It should Find Products by Category"""
+        product1 = ProductFactory(category=Category.FOOD)
+        product2 = ProductFactory(category=Category.FOOD)
+        product3 = ProductFactory(category=Category.CLOTHS)
+
+        product1.id = None
+        product2.id = None
+        product3.id = None
+
+        product1.create()
+        product2.create()
+        product3.create()
+
+        products = Product.find_by_category(Category.FOOD)
+
+        self.assertEqual(len(products), 2)
+        for product in products:
+            self.assertEqual(product.category, Category.FOOD)
+
+    def test_find_by_availability(self):
+        """It should Find Products by Availability"""
+        product1 = ProductFactory(available=True)
+        product2 = ProductFactory(available=True)
+        product3 = ProductFactory(available=False)
+
+        product1.id = None
+        product2.id = None
+        product3.id = None
+
+        product1.create()
+        product2.create()
+        product3.create()
+
+        products = Product.find_by_availability(True)
+
+        self.assertEqual(len(products), 2)
+        for product in products:
+            self.assertEqual(product.available, True)
+
+    
